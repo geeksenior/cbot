@@ -1,0 +1,504 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>C-bot - Assistente Virtual Chevrolet</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        * {
+            font-family: 'Inter', sans-serif;
+        }
+        
+        body {
+            background: linear-gradient(135deg, #1a1a1a 0%, #2d2d2d 100%);
+            min-height: 100vh;
+        }
+        
+        .chat-container {
+            height: calc(100vh - 120px);
+        }
+        
+        .message-bubble {
+            animation: slideIn 0.3s ease-out;
+            max-width: 85%;
+        }
+        
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        
+        .typing-indicator span {
+            animation: bounce 1.4s infinite ease-in-out both;
+        }
+        
+        .typing-indicator span:nth-child(1) { animation-delay: -0.32s; }
+        .typing-indicator span:nth-child(2) { animation-delay: -0.16s; }
+        
+        @keyframes bounce {
+            0%, 80%, 100% { transform: scale(0); }
+            40% { transform: scale(1); }
+        }
+        
+        .option-btn {
+            transition: all 0.2s ease;
+        }
+        
+        .option-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+        }
+        
+        .option-btn:active {
+            transform: translateY(0);
+        }
+        
+        .scrollbar-hide::-webkit-scrollbar {
+            display: none;
+        }
+        
+        .scrollbar-hide {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+        
+        .red-gradient {
+            background: linear-gradient(135deg, #E31837 0%, #C41230 100%);
+        }
+        
+        .bot-avatar {
+            background: linear-gradient(135deg, #E31837 0%, #C41230 100%);
+        }
+    </style>
+</head>
+<body class="flex items-center justify-center p-4">
+    <div class="w-full max-w-md bg-white rounded-2xl shadow-2xl overflow-hidden">
+        <!-- Header -->
+        <div class="red-gradient p-4 text-white">
+            <div class="flex items-center gap-3">
+                <div class="relative">
+                    <div class="w-12 h-12 rounded-full bg-white flex items-center justify-center">
+                       <img src="img/ChatGPT_Image_14_de_fev._de_2026__14_29_17-removebg-preview.png" alt="chatbot c">
+                    </div>
+                    <span class="absolute -bottom-1 -right-1 w-4 h-4 bg-green-400 rounded-full border-2 border-white"></span>
+                </div>
+                <div>
+                    <h1 class="text-xl font-bold flex items-center gap-2">
+                        C-bot
+                        <i data-lucide="check-circle" class="w-4 h-4"></i>
+                    </h1>
+                    <p class="text-xs text-red-100">Assistente Virtual Newchase</p>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Chat Area -->
+        <div id="chatArea" class="chat-container overflow-y-auto p-4 bg-gray-50 scrollbar-hide">
+            <!-- Messages will be inserted here -->
+        </div>
+        
+        <!-- Input Area -->
+        <div class="p-4 bg-white border-t border-gray-200">
+            <div class="flex gap-2">
+                <input 
+                    type="text" 
+                    id="userInput" 
+                    placeholder="Digite sua mensagem..." 
+                    class="flex-1 px-4 py-3 border border-gray-300 rounded-full focus:outline-none focus:border-red-500 focus:ring-2 focus:ring-red-200 transition-all"
+                    autocomplete="off"
+                >
+                <button 
+                    onclick="sendMessage()"
+                    class="red-gradient text-white p-3 rounded-full hover:opacity-90 transition-all shadow-lg"
+                >
+                    <i data-lucide="send" class="w-5 h-5"></i>
+                </button>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        // Initialize Lucide icons
+        lucide.createIcons();
+        
+        let currentState = 'greeting';
+        let conversationHistory = [];
+        
+        // All chatbot responses
+        const botResponses = {
+            greeting: {
+                text: `Olá! Sou o assistente virtual do C-bot. Estou aqui para te ajudar a entender o seu Contrato de Adesão e como realizar o sonho do seu carro novo. 🚗`,
+                options: [
+                    { text: '🚗 Como funciona o Grupo', action: 'grupo' },
+                    { text: '💰 Pagamentos e Taxas', action: 'pagamentos' },
+                    { text: '🏆 Contemplação (Sorteio e Lances)', action: 'contemplacao' },
+                    { text: '🔑 Já fui contemplado', action: 'credito' },
+                    { text: '📄 Cancelamento ou Atrasos', action: 'cancelamento' },
+                    { text: '📉 Plano "Mais Fácil"', action: 'maisfacil' }
+                ]
+            },
+            grupo: {
+                text: `O grupo reúne pessoas (consorciados) com o mesmo objetivo: comprar um veículo.
+
+📋 **Duração:** O prazo e número de participantes estão na sua Ficha de Adesão.
+
+📌 **Objetivo:** O interesse do grupo sempre prevalece sobre o individual.
+
+📄 **Documentos:** Para aderir, precisamos de RG, CPF, comprovante de residência e renda (para Pessoa Física).
+
+⚠️ O grupo só é oficialmente constituído se atingir a viabilidade econômica em até 90 dias da primeira venda. Caso contrário, os valores são devolvidos.`,
+                options: [
+                    { text: '↩️ Voltar ao Menu', action: 'greeting' },
+                    { text: '💰 Pagamentos e Taxas', action: 'pagamentos' },
+                    { text: '🏆 Contemplação', action: 'contemplacao' }
+                ]
+            },
+            pagamentos: {
+                text: `Sua parcela mensal é composta por:
+
+💵 **Fundo Comum:** Valor destinado à compra dos veículos para as contemplações.
+
+💼 **Taxa de Administração:** Pagamento pelos serviços da GMAC (Administradora).
+
+🛡️ **Fundo de Reserva:** Uma segurança para cobrir inadimplências ou insuficiência de caixa.
+
+🛡️ **Seguro (Opcional):** Se contratado, cubre vida e invalidez.`,
+                options: [
+                    { text: '↗️ A parcela pode aumentar?', action: 'parcelaAumenta' },
+                    { text: '⚠️ E se eu atrasar?', action: 'atraso' },
+                    { text: '↩️ Voltar ao Menu', action: 'greeting' }
+                ]
+            },
+            parcelaAumenta: {
+                text: `✅ Sim. Como não cobramos juros, o valor é reajustado sempre que o preço do veículo "objeto do plano" aumentar na tabela da montadora. Isso garante que todos consigam comprar o bem.`,
+                options: [
+                    { text: '⚠️ E se eu atrasar?', action: 'atraso' },
+                    { text: '↩️ Voltar ao Menu', action: 'greeting' }
+                ]
+            },
+            atraso: {
+                text: `⚠️ **Cuidado!** O atraso gera **juros de 1% ao mês** e **multa de 2%**. Além disso, você não poderá participar das assembleias de contemplação.`,
+                options: [
+                    { text: '🏆 Contemplação', action: 'contemplacao' },
+                    { text: '↩️ Voltar ao Menu', action: 'greeting' }
+                ]
+            },
+            contemplacao: {
+                text: `A contemplação ocorre nas Assembleias Mensais de duas formas:
+
+🎰 **1. Sorteio:**
+Baseado na Loteria Federal do sábado anterior à assembleia. Todos que estão em dia com o pagamento participam.
+
+💰 **2. Lance:**
+Você oferta um valor para antecipar sua contemplação. Vence o maior percentual em relação ao valor do bem.
+
+📌 **Lance Livre:** Você paga com recursos próprios.
+📌 **Lance Embutido:** Você usa parte da carta de crédito para pagar o lance (se previsto no seu grupo).
+
+⚠️ **Atenção:** O lance vencedor deve ser pago em até 5 dias úteis, ou a contemplação é cancelada.`,
+                options: [
+                    { text: '🔑 Já fui contemplado', action: 'credito' },
+                    { text: '↩️ Voltar ao Menu', action: 'greeting' }
+                ]
+            },
+            credito: {
+                text: `🎉 **Parabéns!** Agora faremos uma análise de crédito. Se aprovado, você tem até 10 dias para enviar a documentação.
+
+Que tipo de carro posso comprar?
+🚗 **Veículo Novo:** Na rede Chevrolet ou fora dela.
+🚙 **Veículo Usado:** Com até 10 anos de fabricação.
+💵 **Quitação de Financiamento:** Pode usar o crédito para pagar um financiamento de veículo em seu nome.`,
+                options: [
+                    { text: '💵 Posso pegar o dinheiro?', action: 'dinheiro' },
+                    { text: '📄 Cancelamento', action: 'cancelamento' },
+                    { text: '↩️ Voltar ao Menu', action: 'greeting' }
+                ]
+            },
+            dinheiro: {
+                text: `✅ Sim, mas existem regras. Você só pode receber em espécie (dinheiro) se aguardar **180 dias** após a data da contemplação e tiver quitado todas as suas obrigações com o grupo.
+
+⚠️ **Importante:** O veículo ficará alienado (como garantia) ao consórcio até que você termine de pagar todas as parcelas.`,
+                options: [
+                    { text: '↩️ Voltar ao Menu', action: 'greeting' },
+                    { text: '📄 Cancelamento', action: 'cancelamento' }
+                ]
+            },
+            cancelamento: {
+                text: `Existem duas formas de saída antes do fim do grupo:
+
+🚪 **Exclusão Voluntária:** Você pede para sair.
+
+⚠️ **Exclusão por Inadimplência:** Ocorre automaticamente se você deixar de pagar 3 parcelas.
+
+💰 **Recebo meu dinheiro de volta agora?**
+Não imediatamente. Você continuará participando dos sorteios mensais na categoria de "Cota Excluída". Quando for sorteado, receberá os valores pagos, descontando a taxa de administração e uma multa contratual de 15% (que vai para o fundo do grupo).`,
+                options: [
+                    { text: '↩️ Voltar ao Menu', action: 'greeting' },
+                    { text: '📉 Plano "Mais Fácil"', action: 'maisfacil' }
+                ]
+            },
+            maisfacil: {
+                text: `📉 **Plano Mais Fácil**
+
+É uma condição exclusiva onde você paga uma parcela reduzida até ser contemplado.
+
+**E depois que eu for contemplado?**
+
+Após a contemplação, a redução acaba. Você terá duas opções:
+
+1️⃣ **Crédito Total:** O valor da parcela aumenta para compensar o que foi pago a menos.
+
+2️⃣ **Crédito Reduzido:** Você opta por um crédito menor para manter a parcela mais baixa.`,
+                options: [
+                    { text: '↩️ Voltar ao Menu', action: 'greeting' },
+                    { text: '🏠 Fale com atendente', action: 'atendente' }
+                ]
+            },
+            atendente: {
+                text: `📞 Para falar com um atendente humano, Ligue:
+
+**0800 728 0613**
+
+⏰ Segunda a sexta das 8h às 20h
+📅 Sábados das 9h às 15h`,
+                options: [
+                    { text: '↩️ Voltar ao Menu', action: 'greeting' }
+                ]
+            },
+            closing: {
+                text: `essa informação foi útil?`,
+                options: [
+                    { text: '✅ Sim', action: 'sim' },
+                    { text: '❌ Não', action: 'nao' }
+                ]
+            },
+            sim: {
+                text: `😄 Fico feliz em ajudar! 
+
+Lembre-se que você pode consultar todos os detalhes no site:
+**www.consorciochevrolet.com.br**`,
+                options: [
+                    { text: '↩️ Voltar ao Menu', action: 'greeting' }
+                ]
+            },
+            nao: {
+                text: `😔 Desculpe.
+
+Gostaria de falar com um atendente humano?
+Ligue para **0800 728 0613**`,
+                options: [
+                    { text: '📞 Falar com atendente', action: 'atendente' },
+                    { text: '↩️ Voltar ao Menu', action: 'greeting' }
+                ]
+            },
+            help: {
+                text: `🤖 Olá! Sou o C-bot, seu assistente virtual.
+
+Digite ou clique em uma das opções abaixo para continuar:`,
+                options: [
+                    { text: '↩️ Voltar ao Menu', action: 'greeting' }
+                ]
+            }
+        };
+        
+        // DOM Elements
+        const chatArea = document.getElementById('chatArea');
+        const userInput = document.getElementById('userInput');
+        
+        // Initialize chat
+        function initChat() {
+            setTimeout(() => {
+                showTyping();
+                setTimeout(() => {
+                    showBotMessage(botResponses.greeting.text, botResponses.greeting.options);
+                }, 1000);
+            }, 500);
+        }
+        
+        // Show typing indicator
+        function showTyping() {
+            const typingHTML = `
+                <div class="message-bubble bot flex gap-3 mb-4">
+                    <div class="bot-avatar w-8 h-8 rounded-full flex items-center justify-center flex-shrink-0">
+                     <img src="img/ChatGPT_Image_14_de_fev._de_2026__14_29_17-removebg-preview.png" alt="chatbot c">
+                    </div>
+                    <div class="bg-gray-100 rounded-2xl rounded-tl-none px-4 py-3">
+                        <div class="typing-indicator flex gap-1">
+                            <span class="w-2 h-2 bg-gray-400 rounded-full"></span>
+                            <span class="w-2 h-2 bg-gray-400 rounded-full"></span>
+                            <span class="w-2 h-2 bg-gray-400 rounded-full"></span>
+                        </div>
+                    </div>
+                </div>
+            `;
+            chatArea.insertAdjacentHTML('beforeend', typingHTML);
+            lucide.createIcons();
+            scrollToBottom();
+        }
+        
+        // Remove typing indicator
+        function removeTyping() {
+            const typing = chatArea.querySelector('.typing-indicator');
+            if (typing) {
+                typing.closest('.message-bubble').remove();
+            }
+        }
+        
+        // Show bot message
+        function showBotMessage(text, options) {
+            removeTyping();
+            
+            const messageId = Date.now();
+            
+            // Format text with line breaks and bold
+            let formattedText = text
+                .replace(/\n/g, '<br>')
+                .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>');
+            
+            const optionsHTML = options && options.length > 0 ? `
+                <div class="mt-4 space-y-2">
+                    ${options.map((opt, idx) => `
+                        <button 
+                            onclick="handleOption('${opt.action}')"
+                            class="option-btn w-full text-left px-4 py-3 bg-white border-2 border-red-100 rounded-xl hover:border-red-500 hover:bg-red-50 transition-all text-sm font-medium text-gray-700"
+                        >
+                            ${opt.text}
+                        </button>
+                    `).join('')}
+                </div>
+            ` : '';
+            
+            const messageHTML = `
+                <div id="msg-${messageId}" class="message-bubble bot flex gap-3 mb-4">
+                    <div class="bot-avatar w-10 h-10 rounded-full flex items-center justify-center flex-shrink-0">
+                       <img src="img/ChatGPT_Image_14_de_fev._de_2026__14_29_17-removebg-preview.png" alt="chatbot c">
+                    </div>
+                    <div class="bg-gray-100 rounded-2xl rounded-tl-none px-4 py-3 shadow-sm">
+                        <p class="text-gray-800 leading-relaxed whitespace-pre-line">${formattedText}</p>
+                        ${optionsHTML}
+                    </div>
+                </div>
+            `;
+            
+            chatArea.insertAdjacentHTML('beforeend', messageHTML);
+            lucide.createIcons();
+            scrollToBottom();
+        }
+        
+        // Show user message
+        function showUserMessage(text) {
+            const messageHTML = `
+                <div class="message-bubble user flex justify-end gap-3 mb-4">
+                    <div class="bg-red-600 text-white rounded-2xl rounded-tr-none px-4 py-3 shadow-md max-w-[85%]">
+                        <p class="leading-relaxed">${text}</p>
+                    </div>
+                    <div class="w-10 h-10 rounded-full bg-gray-300 flex items-center justify-center flex-shrink-0">
+                      <i class="fa-solid fa-user"></i>
+                    </div>
+                </div>
+            `;
+            chatArea.insertAdjacentHTML('beforeend', messageHTML);
+            lucide.createIcons();
+            scrollToBottom();
+        }
+        
+        // Handle option click
+        function handleOption(action) {
+            currentState = action;
+            
+            // Find the option text for display
+            let optionText = '';
+            for (let state in botResponses) {
+                if (botResponses[state].options) {
+                    const opt = botResponses[state].options.find(o => o.action === action);
+                    if (opt) {
+                        optionText = opt.text;
+                        break;
+                    }
+                }
+            }
+            
+            showUserMessage(optionText);
+            
+            setTimeout(() => {
+                showTyping();
+                setTimeout(() => {
+                    if (botResponses[action]) {
+                        showBotMessage(botResponses[action].text, botResponses[action].options);
+                    } else if (action === 'closing') {
+                        showBotMessage(botResponses.closing.text, botResponses.closing.options);
+                    } else {
+                        showBotMessage("Desculpe, não entendi. Pode reformular?", [
+                            { text: '↩️ Voltar ao Menu', action: 'greeting' }
+                        ]);
+                    }
+                }, 800);
+            }, 300);
+        }
+        
+        // Send message
+        function sendMessage() {
+            const text = userInput.value.trim();
+            if (!text) return;
+            
+            showUserMessage(text);
+            userInput.value = '';
+            
+            setTimeout(() => {
+                showTyping();
+                setTimeout(() => {
+                    // Simple keyword matching for free text
+                    const lowerText = text.toLowerCase();
+                    let response = botResponses.help;
+                    
+                    if (lowerText.includes('grupo') || lowerText.includes('funciona')) {
+                        response = botResponses.grupo;
+                    } else if (lowerText.includes('pagamento') || lowerText.includes('taxa') || lowerText.includes('parcela')) {
+                        response = botResponses.pagamentos;
+                    } else if (lowerText.includes('contempl') || lowerText.includes('sorteio') || lowerText.includes('lance')) {
+                        response = botResponses.contemplacao;
+                    } else if (lowerText.includes('credito') || lowerText.includes('carro') || lowerText.includes('veículo')) {
+                        response = botResponses.credito;
+                    } else if (lowerText.includes('cancel') || lowerText.includes('atraso') || lowerText.includes('inadimpl')) {
+                        response = botResponses.cancelamento;
+                    } else if (lowerText.includes('mais fácil') || lowerText.includes('mais facil') || lowerText.includes('facil')) {
+                        response = botResponses.maisfacil;
+                    } else if (lowerText.includes('sim') || lowerText.includes('útil') || lowerText.includes('ajudou')) {
+                        response = botResponses.sim;
+                    } else if (lowerText.includes('não') || lowerText.includes('nao') || lowerText.includes('problema')) {
+                        response = botResponses.nao;
+                    } else if (lowerText.includes('atendente') || lowerText.includes('ligar') || lowerText.includes('telefone')) {
+                        response = botResponses.atendente;
+                    }
+                    
+                    showBotMessage(response.text, response.options);
+                }, 1000);
+            }, 500);
+        }
+        
+        // Scroll to bottom
+        function scrollToBottom() {
+            chatArea.scrollTop = chatArea.scrollHeight;
+        }
+        
+        // Enter key handler
+        userInput.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') {
+                sendMessage();
+            }
+        });
+        
+        // Initialize on load
+        window.onload = initChat;
+    </script>
+</body>
+</html>
